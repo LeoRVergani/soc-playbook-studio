@@ -543,15 +543,31 @@ function importMarkdown(text){const title=text.match(/^#\s+(.+)$/m)?.[1]?.trim()
 async function handleFile(file){try{const text=await file.text();checkpoint();state=pendingImportType==='markdown'||file.name.endsWith('.md')?importMarkdown(text):normalizeState(JSON.parse(text));selected=null;renderAll();scheduleSave();toast('Arquivo importado.');}catch(error){toast(`Falha ao importar: ${error.message}`);}}
 
 function bindStaticEvents(){
-  $$('.nav-item').forEach(btn=>btn.onclick=()=>setView(btn.dataset.view));$$('[data-go]').forEach(btn=>btn.onclick=()=>setView(btn.dataset.go));
+  const sidebar = $('#sidebar');
+  const mobileMenuBtn = $('#mobileMenuBtn');
+  const isMobileLayout = () => window.matchMedia('(max-width: 960px)').matches;
+  const closeMobileSidebar = () => {
+    sidebar.classList.remove('mobile-open');
+    mobileMenuBtn?.setAttribute('aria-expanded', 'false');
+  };
+  $$('.nav-item').forEach(btn=>btn.onclick=()=>{setView(btn.dataset.view);if(isMobileLayout())closeMobileSidebar();});$$('[data-go]').forEach(btn=>btn.onclick=()=>setView(btn.dataset.go));
   $('#saveBtn').onclick=()=>persistState(true);$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
   $('#newBtn').onclick=async()=>{if(!await confirmDelete('Criar um novo playbook? O atual continuará salvo somente se você exportar ou versionar.'))return;checkpoint();state=createDefaultState();selected=null;renderAll();scheduleSave();setView('editor');};
   $('#experienceMode').onchange=event=>{state.preferences.mode=event.target.value;document.body.classList.toggle('advanced',event.target.value==='advanced');scheduleSave();};
   $('#themeToggle').onclick=()=>{state.preferences.theme=state.preferences.theme==='dark'?'light':'dark';renderAll();scheduleSave();};
   $('#sidebarToggle').onclick=()=>{
+    if(isMobileLayout()){
+      closeMobileSidebar();
+      return;
+    }
     const collapsed=$('#sidebar').classList.toggle('collapsed');
     $('#sidebarToggle').setAttribute('aria-label',collapsed?'Expandir menu':'Recolher menu');
     $('#sidebarToggle').title=collapsed?'Expandir menu':'Recolher menu';
+  };
+  mobileMenuBtn.onclick=()=>{
+    sidebar.classList.remove('collapsed');
+    const open=sidebar.classList.toggle('mobile-open');
+    mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   $('#helpBtn').onclick=()=>openHelp();
   $('#importMenuBtn').onclick=()=>toggleMenu('importMenu');$('#exportMenuBtn').onclick=()=>toggleMenu('exportMenu');
@@ -582,7 +598,7 @@ function bindStaticEvents(){
   $('#createVersionBtn').onclick=createVersion;
   window.addEventListener('keydown',event=>{if(event.key==='Escape'&&connecting){event.preventDefault();cancelConnection();return;}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}if(['Delete','Backspace'].includes(event.key)&&selected&&!event.target.matches('input,textarea,select')){event.preventDefault();if(selected.kind==='node')deleteNode(selected.id);else deleteEdge(selected.id);}});
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;$('#installBtn').hidden=false;});$('#installBtn').onclick=async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$('#installBtn').hidden=true;};
-  document.addEventListener('click',event=>{if(!event.target.closest('.menu-wrap'))$$('.dropdown').forEach(d=>d.hidden=true);});
+  document.addEventListener('click',event=>{if(!event.target.closest('.menu-wrap'))$$('.dropdown').forEach(d=>d.hidden=true);if(isMobileLayout()&&sidebar.classList.contains('mobile-open')&&!event.target.closest('#sidebar')&&!event.target.closest('#mobileMenuBtn'))closeMobileSidebar();});
 }
 function parseOffset(value){const match=String(value).match(/(\d+)/);return match?Number(match[1]):999999;}
 function changeZoom(delta){state.preferences.zoom=Math.max(.4,Math.min(1.6,Number((state.preferences.zoom+delta).toFixed(1))));renderWorkflow();scheduleSave();}

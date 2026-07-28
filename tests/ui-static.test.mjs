@@ -58,3 +58,14 @@ test('dashboard vazio preserva alinhamento dos cards', () => {
   assert.match(css, /\.empty-state\.compact/);
   assert.match(app, /empty-state compact/);
 });
+
+test('layout responsivo usa menu mobile e grids fluidos', () => {
+  assert.match(html, /id="mobileMenuBtn"/);
+  assert.match(app, /mobileMenuBtn\.onclick/);
+  assert.match(app, /mobile-open/);
+  assert.match(css, /--layout-gap:1rem/);
+  assert.match(css, /\.stats-grid\{grid-template-columns:repeat\(auto-fit,minmax/);
+  assert.match(css, /\.cards-grid,\.template-grid\{grid-template-columns:repeat\(auto-fit,minmax/);
+  assert.match(css, /@media \(max-width:960px\).*\.topbar\{position:sticky/s);
+  assert.match(css, /@media \(max-width:640px\).*\.hero\{grid-template-columns:1fr\}/s);
+});
