@@ -1,4 +1,4 @@
-# SOC Playbook Studio 2.0
+# SOC Playbook Studio 2.0.2
 
 PWA offline e sem dependências externas para criação, edição, validação, simulação e exportação de playbooks de SOC e resposta a incidentes.
 
@@ -69,12 +69,41 @@ npm test
 npm run check
 ```
 
+## Deploy no Cloudflare Pages
+
+Use a raiz deste diretório como saída estática:
+
+```text
+Framework preset: None
+Build command: vazio
+Build output directory: /
+```
+
+O deploy precisa incluir estes arquivos na raiz publicada:
+
+```text
+index.html
+styles.css
+app.js
+core.mjs
+templates.mjs
+manifest.webmanifest
+sw.js
+_headers
+_redirects
+assets/icon.svg
+```
+
+Não inclua scripts externos do ambiente corporativo, como Check Point/Zero Phishing, dentro do app. Esses scripts são injetados pelo navegador/proxy e não fazem parte do SOC Playbook Studio. Se `/app.js` ou `/manifest.webmanifest` retornarem `522`, o problema está na entrega/cache do Cloudflare Pages ou na rede entre navegador e Cloudflare; com `app.js` indisponível, a navegação da interface não executa.
+
+Depois de publicar uma nova versão, se o navegador continuar com uma versão antiga, limpe o service worker/cache do site em DevTools → Application → Service Workers → Unregister e recarregue.
+
 ## Segurança e privacidade
 
 - O ambiente inicial usa somente dados fictícios.
 - Não coloque chaves, senhas, tokens ou dados corporativos reais.
 - Conteúdo importado é tratado como texto; scripts importados não são executados.
-- A aplicação usa uma Content Security Policy restritiva.
+- A aplicação não depende de scripts externos.
 - O protótipo é local e não envia dados para serviços externos.
 
 ## Estrutura

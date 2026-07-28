@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const headers = readFileSync(new URL('../_headers', import.meta.url), 'utf8');
 
 test('shell principal usa rolagem vertical no workspace', () => {
   assert.match(css, /html,body,#app\{width:100%;height:100%;margin:0\}/);
@@ -42,4 +44,17 @@ test('confirmacoes e entradas usam modal do design system', () => {
   assert.match(app, /function confirmDelete/);
   assert.match(app, /function promptText/);
   assert.match(app, /dialog\.showModal\(\)/);
+});
+
+test('deploy em ambiente corporativo nao define CSP que bloqueia scripts injetados', () => {
+  assert.doesNotMatch(html, /Content-Security-Policy/i);
+  assert.doesNotMatch(headers, /Content-Security-Policy/i);
+});
+
+test('dashboard vazio preserva alinhamento dos cards', () => {
+  assert.match(html, /class="panel dashboard-panel"/);
+  assert.match(html, /empty-state compact/);
+  assert.match(css, /\.dashboard-panel\{display:grid/);
+  assert.match(css, /\.empty-state\.compact/);
+  assert.match(app, /empty-state compact/);
 });

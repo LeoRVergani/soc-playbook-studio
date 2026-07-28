@@ -243,7 +243,7 @@ function renderDashboard() {
     ['Encerramento e métricas', completeness(['closeCriteria','metrics'])],
   ];
   $('#coverageList').innerHTML = coverage.map(([label,value]) => `<div class="progress-item"><span>${escapeHtml(label)}</span><b>${value}%</b><div class="progress-bar"><i style="width:${value}%"></i></div></div>`).join('');
-  $('#dashboardIssues').innerHTML = validation.issues.slice(0,5).map(issue => issueHtml(issue)).join('') || '<div class="empty-state">Nenhuma pendência detectada.</div>';
+  $('#dashboardIssues').innerHTML = validation.issues.slice(0,5).map(issue => issueHtml(issue)).join('') || '<div class="empty-state compact">Nenhuma pendência detectada.</div>';
 }
 
 function completeness(keys) {

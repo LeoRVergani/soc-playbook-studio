@@ -1,6 +1,6 @@
 {
   "name": "soc-playbook-studio",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "type": "module",
   "description": "PWA offline para criação visual, validação e exportação de playbooks SOC.",

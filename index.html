@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="SOC Playbook Studio — criação visual, validação e exportação de playbooks de resposta a incidentes.">
   <meta name="theme-color" content="#111827">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
   <title>SOC Playbook Studio</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Ir para o conteúdo</a>
   <div id="app" class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand-row">
-        <div class="brand-mark" aria-hidden="true"><img src="assets/icon.svg" alt=""></div>
+        <div class="brand-mark" aria-hidden="true"><img src="./assets/icon.svg" alt=""></div>
         <div class="brand-copy"><strong>SOC Playbook Studio</strong><small>Response Design Workspace</small></div>
         <button class="icon-button sidebar-toggle" id="sidebarToggle" aria-label="Recolher menu">☰</button>
       </div>
@@ -92,10 +91,15 @@
             </div>
             <div class="score-card"><div class="score-ring"><strong id="dashboardScore">0</strong><span>/100</span></div><p id="dashboardMaturity">Inicial</p></div>
           </div>
-          <div class="stats-grid" id="statsGrid"></div>
+          <div class="stats-grid" id="statsGrid">
+            <article class="panel stat-card"><span>Blocos</span><strong>0</strong><small>no workflow</small></article>
+            <article class="panel stat-card"><span>Conexões</span><strong>0</strong><small>setas persistentes</small></article>
+            <article class="panel stat-card"><span>Evidências</span><strong>0</strong><small>fontes definidas</small></article>
+            <article class="panel stat-card"><span>Pendências</span><strong>0</strong><small>itens de qualidade</small></article>
+          </div>
           <div class="grid two">
-            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">COBERTURA</p><h3>Estrutura do playbook</h3></div></div><div id="coverageList" class="progress-list"></div></article>
-            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ATENÇÃO</p><h3>Principais pendências</h3></div><button class="link-button" data-go="quality">Ver todas</button></div><div id="dashboardIssues" class="issue-list"></div></article>
+            <article class="panel dashboard-panel"><div class="panel-heading"><div><p class="eyebrow">COBERTURA</p><h3>Estrutura do playbook</h3></div></div><div id="coverageList" class="progress-list"><div class="empty-state compact">Nenhuma cobertura calculada.</div></div></article>
+            <article class="panel dashboard-panel"><div class="panel-heading"><div><p class="eyebrow">ATENÇÃO</p><h3>Principais pendências</h3></div><button class="link-button" data-go="quality">Ver todas</button></div><div id="dashboardIssues" class="issue-list"><div class="empty-state compact">Nenhuma pendência detectada.</div></div></article>
           </div>
           <article class="panel"><div class="panel-heading"><div><p class="eyebrow">CICLO</p><h3>Resposta a incidentes</h3></div></div><div class="phase-track"><div><span>1</span><b>Preparação</b></div><div><span>2</span><b>Detecção</b></div><div><span>3</span><b>Triagem</b></div><div><span>4</span><b>Investigação</b></div><div><span>5</span><b>Contenção</b></div><div><span>6</span><b>Recuperação</b></div><div><span>7</span><b>Melhoria</b></div></div></article>
         </section>
@@ -186,6 +190,6 @@
 
   <dialog id="modal"><form method="dialog" class="modal-card" id="modalForm"><div class="modal-heading"><h3 id="modalTitle">Novo item</h3><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div><div id="modalBody"></div><div class="modal-actions"><button class="button secondary" value="cancel">Cancelar</button><button class="button primary" id="modalConfirm" value="default">Salvar</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="./app.js" data-cfasync="false"></script>
 </body>
 </html>
