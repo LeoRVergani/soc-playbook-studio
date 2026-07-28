@@ -1,4 +1,4 @@
-const CACHE = 'soc-playbook-studio-v5';
+const CACHE = 'soc-playbook-studio-v6';
 const ASSETS = [
   './',
   './index.html',

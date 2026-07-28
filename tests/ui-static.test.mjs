@@ -6,6 +6,7 @@ const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const headers = readFileSync(new URL('../_headers', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
 test('shell principal usa rolagem vertical no workspace', () => {
   assert.match(css, /html,body,#app\{width:100%;height:100%;margin:0\}/);
@@ -68,4 +69,16 @@ test('layout responsivo usa menu mobile e grids fluidos', () => {
   assert.match(css, /\.cards-grid,\.template-grid\{grid-template-columns:repeat\(auto-fit,minmax/);
   assert.match(css, /@media \(max-width:960px\).*\.topbar\{position:sticky/s);
   assert.match(css, /@media \(max-width:640px\).*\.hero\{grid-template-columns:1fr\}/s);
+});
+
+test('mobile possui interacoes touch e workflow acessivel', () => {
+  assert.match(app, /function addNodeAtViewportCenter/);
+  assert.match(app, /event\.preventDefault\(\);checkpoint\(\);const p=canvasPoint/);
+  assert.match(css, /touch-action:manipulation/);
+  assert.match(css, /\.workflow-viewport\{touch-action:pan-x pan-y\}/);
+  assert.match(css, /\.workflow-node,\.node-header,\.handle/);
+  assert.match(css, /@media \(max-width:960px\).*\.workflow-shell \.palette\{display:block/s);
+  assert.match(css, /@media \(max-width:960px\).*\.handle\{width:24px;height:24px/s);
+  assert.match(css, /@media \(max-width:960px\).*\.button\{min-height:44px/s);
+  assert.match(sw, /soc-playbook-studio-v6/);
 });

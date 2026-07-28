@@ -332,9 +332,20 @@ function renderPalette(filter='') {
   const types = paletteTypes.filter(type => (NODE_LABELS[type] || type).toLowerCase().includes(filter.toLowerCase()));
   $('#paletteList').innerHTML = types.map(type => `<button class="palette-item" draggable="true" data-palette-type="${type}"><span class="node-type-dot ${type}"></span>${escapeHtml(NODE_LABELS[type] || type)}</button>`).join('');
   $$('[data-palette-type]').forEach(btn => {
-    btn.onclick = () => addNode(btn.dataset.paletteType, 420 + Math.random()*160, 260 + Math.random()*160);
+    btn.onclick = () => addNodeAtViewportCenter(btn.dataset.paletteType);
     btn.ondragstart = event => event.dataTransfer.setData('application/x-node-type', btn.dataset.paletteType);
   });
+}
+
+function addNodeAtViewportCenter(type) {
+  const viewport = $('#workflowViewport');
+  if (!viewport || getComputedStyle(viewport).display === 'none') {
+    return addNode(type, 420 + Math.random() * 160, 260 + Math.random() * 160);
+  }
+  const zoom = state.preferences.zoom || 1;
+  const x = Math.max(20, (viewport.scrollLeft + viewport.clientWidth * .5) / zoom - 110);
+  const y = Math.max(20, (viewport.scrollTop + viewport.clientHeight * .45) / zoom - 60);
+  return addNode(type, Math.round(x / 12) * 12, Math.round(y / 12) * 12);
 }
 
 function addNode(type,x,y,title) {
@@ -407,8 +418,8 @@ function createNodeElement(node) {
 }
 
 function canvasPoint(clientX,clientY){const rect=$('#workflowCanvas').getBoundingClientRect();return{x:(clientX-rect.left)/state.preferences.zoom,y:(clientY-rect.top)/state.preferences.zoom};}
-function startNodeDrag(event,node){if(event.button!==0)return;checkpoint();const p=canvasPoint(event.clientX,event.clientY);draggingNode={id:node.id,dx:p.x-node.x,dy:p.y-node.y};event.currentTarget.setPointerCapture?.(event.pointerId);}
-function startConnection(event,handle){event.stopPropagation();selected=null;const node=state.nodes.find(n=>n.id===handle.dataset.sourceNode);const p={x:node.x+node.width,y:outputY(node,handle.dataset.sourceHandle)};connecting={source:node.id,sourceHandle:handle.dataset.sourceHandle,start:p,current:p};handle.setPointerCapture?.(event.pointerId);updatePreviewEdge();updateWorkflowSelectionControls();}
+function startNodeDrag(event,node){if(event.button!==0&&event.pointerType!=='touch')return;event.preventDefault();checkpoint();const p=canvasPoint(event.clientX,event.clientY);draggingNode={id:node.id,dx:p.x-node.x,dy:p.y-node.y};event.currentTarget.setPointerCapture?.(event.pointerId);}
+function startConnection(event,handle){event.preventDefault();event.stopPropagation();selected=null;const node=state.nodes.find(n=>n.id===handle.dataset.sourceNode);const p={x:node.x+node.width,y:outputY(node,handle.dataset.sourceHandle)};connecting={source:node.id,sourceHandle:handle.dataset.sourceHandle,start:p,current:p};handle.setPointerCapture?.(event.pointerId);updatePreviewEdge();updateWorkflowSelectionControls();}
 function finishConnection(event,handle){if(!connecting)return;event.stopPropagation();if(connecting.source===handle.dataset.targetNode){toast('Um bloco não pode ser conectado a ele mesmo neste modo.');cancelConnection();return;}checkpoint();state.edges.push({id:uid('edge'),source:connecting.source,sourceHandle:connecting.sourceHandle,target:handle.dataset.targetNode,targetHandle:handle.dataset.targetHandle,label:outputLabel(connecting.source,connecting.sourceHandle),condition:'',type:'smooth',animated:false});connecting=null;renderWorkflow();scheduleSave();toast('Conexão criada.');}
 function outputLabel(nodeId,handleId){return state.nodes.find(n=>n.id===nodeId)?.outputs.find(o=>o.id===handleId)?.label || 'Próximo';}
 function cancelConnection(){if(!connecting)return;connecting=null;updatePreviewEdge();updateWorkflowSelectionControls();toast('Criação da seta cancelada.');}
@@ -416,8 +427,8 @@ function updatePreviewEdge(){const path=$('#previewEdge');if(!connecting){path.h
 
 function startGlobalPointerHandlers(){
   window.addEventListener('pointermove',event=>{
-    if(draggingNode){const node=state.nodes.find(n=>n.id===draggingNode.id);if(node){const p=canvasPoint(event.clientX,event.clientY);node.x=Math.max(0,Math.round((p.x-draggingNode.dx)/12)*12);node.y=Math.max(0,Math.round((p.y-draggingNode.dy)/12)*12);const el=$(`[data-node-id="${node.id}"]`);if(el){el.style.left=`${node.x}px`;el.style.top=`${node.y}px`;}renderEdges();}}
-    if(connecting){connecting.current=canvasPoint(event.clientX,event.clientY);updatePreviewEdge();}
+    if(draggingNode){event.preventDefault();const node=state.nodes.find(n=>n.id===draggingNode.id);if(node){const p=canvasPoint(event.clientX,event.clientY);node.x=Math.max(0,Math.round((p.x-draggingNode.dx)/12)*12);node.y=Math.max(0,Math.round((p.y-draggingNode.dy)/12)*12);const el=$(`[data-node-id="${node.id}"]`);if(el){el.style.left=`${node.x}px`;el.style.top=`${node.y}px`;}renderEdges();}}
+    if(connecting){event.preventDefault();connecting.current=canvasPoint(event.clientX,event.clientY);updatePreviewEdge();}
   });
   window.addEventListener('pointerup',event=>{
     if(draggingNode){draggingNode=null;scheduleSave();}
