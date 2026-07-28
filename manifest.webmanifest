@@ -1,0 +1,13 @@
+{
+  "name": "SOC Playbook Studio",
+  "short_name": "Playbook Studio",
+  "description": "Criação visual, validação e exportação de playbooks SOC.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#111827",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

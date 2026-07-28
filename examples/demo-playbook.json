@@ -1,0 +1,639 @@
+{
+  "schemaVersion": 2,
+  "preferences": {
+    "theme": "dark",
+    "mode": "beginner",
+    "zoom": 1
+  },
+  "meta": {
+    "id": "PB-SOC-001",
+    "title": "Tratamento de IP potencialmente malicioso",
+    "description": "Playbook para triagem e resposta a alertas de comunicação com indicadores de rede suspeitos.",
+    "version": "1.0.0",
+    "status": "Draft",
+    "classification": "Uso interno",
+    "author": "",
+    "owner": "SOC",
+    "approver": "",
+    "team": "Blue Team",
+    "createdAt": "2026-07-27T15:55:43.337Z",
+    "updatedAt": "2026-07-27T15:55:43.338Z",
+    "nextReview": "",
+    "language": "pt-BR",
+    "environment": "Demonstração",
+    "tags": [
+      "wazuh",
+      "dfir-iris",
+      "network"
+    ],
+    "technologies": [
+      "Wazuh",
+      "DFIR-IRIS",
+      "n8n"
+    ]
+  },
+  "sections": {
+    "objectives": [
+      {
+        "id": "item-7ca7e0de-d891-4088-8751-d1648dbaadd1",
+        "text": "Padronizar triagem, investigação, contenção e documentação sem substituir a evidência original.",
+        "required": false
+      }
+    ],
+    "scopes": [
+      {
+        "id": "item-eb568e27-b516-49d6-9069-307abf111028",
+        "text": "Alertas de rede originados no Wazuh e encaminhados ao DFIR-IRIS por automação.",
+        "required": false
+      }
+    ],
+    "exclusions": [
+      {
+        "id": "item-1ddd8972-c6ba-4cc4-8c96-879b2fef4d10",
+        "text": "Scanners corporativos autorizados e atividades previamente aprovadas.",
+        "required": false
+      }
+    ],
+    "triggers": [
+      {
+        "id": "item-744d0bb3-9cb4-492c-8688-4271daf19781",
+        "text": "Alerta de comunicação com IP de reputação maliciosa ou detecção de IPS.",
+        "required": false
+      }
+    ],
+    "inputs": [
+      {
+        "id": "item-c1830dfc-9a8d-4eaf-8c54-5fe860a901eb",
+        "text": "JSON original do alerta",
+        "required": false
+      },
+      {
+        "id": "item-864c5fd4-c03e-4593-8bfb-e6ed716cc723",
+        "text": "full_log",
+        "required": false
+      },
+      {
+        "id": "item-78c2b041-1998-4312-81ba-e5d7d545072b",
+        "text": "IDs da fonte e timestamps com timezone",
+        "required": false
+      },
+      {
+        "id": "item-4baa18f2-820d-4f63-ba77-2107d534366f",
+        "text": "origem, destino, portas e ação",
+        "required": false
+      }
+    ],
+    "closeCriteria": [
+      {
+        "id": "item-eb0dc898-5b15-4423-b431-33c9f0ac3c2e",
+        "text": "Escopo e impacto avaliados",
+        "required": false
+      },
+      {
+        "id": "item-d14b6487-c953-4e96-bc01-4e518754584b",
+        "text": "Evidências preservadas",
+        "required": false
+      },
+      {
+        "id": "item-c00d5b48-f431-4ba4-bfce-bd481a7bd996",
+        "text": "Ações e responsáveis documentados",
+        "required": false
+      }
+    ],
+    "metrics": [
+      {
+        "id": "item-1fe3316f-2319-4092-a903-4661fa1f7702",
+        "text": "MTTA",
+        "required": false
+      },
+      {
+        "id": "item-c036fad7-a667-4a32-a8e4-1dfef7dac7ed",
+        "text": "MTTC",
+        "required": false
+      },
+      {
+        "id": "item-fa9ed305-ce5f-4258-9ccb-9a48debf597a",
+        "text": "MTTR",
+        "required": false
+      },
+      {
+        "id": "item-1c4ec9c1-37f9-4579-8350-15bf3371faf1",
+        "text": "Taxa de falso positivo",
+        "required": false
+      }
+    ],
+    "custom": []
+  },
+  "roles": [
+    {
+      "id": "role-099a6478-9559-4d34-8bc5-0328ac7e3569",
+      "role": "SOC N1",
+      "responsibility": "Triagem, validação inicial e registro",
+      "canContain": false,
+      "channel": "DFIR-IRIS"
+    },
+    {
+      "id": "role-ba57fb08-70dc-453b-a882-48765db1c024",
+      "role": "SOC N2",
+      "responsibility": "Investigação aprofundada e recomendação",
+      "canContain": false,
+      "channel": "Caso e canal técnico"
+    },
+    {
+      "id": "role-3350d5ff-61c9-4c6b-91ca-33eb599ad1c2",
+      "role": "Coordenação",
+      "responsibility": "Autorizar ações de maior impacto",
+      "canContain": true,
+      "channel": "Canal de incidente"
+    }
+  ],
+  "severityMatrix": [
+    {
+      "id": "sev-9c8055b8-98d6-4175-8440-3068aa52a30c",
+      "confidence": "Alta",
+      "impact": "Nenhum",
+      "criticality": "Média",
+      "scope": "Único ativo",
+      "result": "Média"
+    },
+    {
+      "id": "sev-f52c771b-7cc7-4f0f-8594-d361ccd5ed0e",
+      "confidence": "Alta",
+      "impact": "Confirmado",
+      "criticality": "Alta",
+      "scope": "Múltiplos ativos",
+      "result": "Crítica"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node-1ea1744b-8ac8-46a4-9991-bbaea9099218",
+      "type": "start",
+      "x": 60,
+      "y": 160,
+      "width": 220,
+      "title": "Alerta recebido",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-96562db4-d095-405d-acb6-003379fb6d10",
+          "label": "Próximo",
+          "condition": ""
+        }
+      ],
+      "customFields": []
+    },
+    {
+      "id": "node-b91ae738-3784-4baa-b6ee-d3700a76b6ec",
+      "type": "action",
+      "x": 330,
+      "y": 150,
+      "width": 220,
+      "title": "Validar alerta e preservar log bruto",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-997d89d2-b04b-4dd9-888b-318ad040d5ae",
+          "label": "Próximo",
+          "condition": ""
+        }
+      ],
+      "customFields": []
+    },
+    {
+      "id": "node-d1aa038b-21ba-4a5b-b152-7eafdabd85fe",
+      "type": "decision",
+      "x": 620,
+      "y": 130,
+      "width": 240,
+      "title": "O alerta é verdadeiro e relevante?",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-47858a7e-a6c8-4719-82ad-e7d0c4a50708",
+          "label": "Sim",
+          "condition": "true"
+        },
+        {
+          "id": "out-fcc73f4e-0b0c-4865-8079-2e81b796e619",
+          "label": "Não",
+          "condition": "false"
+        },
+        {
+          "id": "out-546243ff-ded3-434f-831a-84aeea5383c0",
+          "label": "Inconclusivo",
+          "condition": "unknown"
+        }
+      ],
+      "customFields": []
+    },
+    {
+      "id": "node-e766b8b3-4d1a-4135-93f1-0987970c4987",
+      "type": "action",
+      "x": 930,
+      "y": 70,
+      "width": 220,
+      "title": "Enriquecer e investigar",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-d9e2bd51-9070-4ff5-95ca-a68f4dc3ae40",
+          "label": "Próximo",
+          "condition": ""
+        }
+      ],
+      "customFields": []
+    },
+    {
+      "id": "node-9a9fffaf-357b-44ed-a7db-eb306bde7dc3",
+      "type": "end",
+      "x": 930,
+      "y": 330,
+      "width": 220,
+      "title": "Encerrar como falso positivo",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [],
+      "customFields": []
+    },
+    {
+      "id": "node-cc24b150-8293-4b08-b4c5-a7237df712a1",
+      "type": "containment",
+      "x": 1230,
+      "y": 60,
+      "width": 220,
+      "title": "Executar contenção aprovada",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out-fbab1ccb-b10e-41b4-bf2f-872bfbb4736c",
+          "label": "Próximo",
+          "condition": ""
+        }
+      ],
+      "customFields": []
+    },
+    {
+      "id": "node-881d86b3-a96c-4bbc-8e97-4cf5c40c8f8c",
+      "type": "end",
+      "x": 1520,
+      "y": 60,
+      "width": 220,
+      "title": "Documentar e encerrar",
+      "description": "",
+      "owner": "",
+      "tool": "",
+      "evidence": "",
+      "sla": "",
+      "approvalRequired": false,
+      "rollback": "",
+      "inputs": [
+        {
+          "id": "input",
+          "label": "Entrada"
+        }
+      ],
+      "outputs": [],
+      "customFields": []
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-97e2e139-9264-44d2-8390-7fa995b75fb4",
+      "source": "node-1ea1744b-8ac8-46a4-9991-bbaea9099218",
+      "sourceHandle": "out-96562db4-d095-405d-acb6-003379fb6d10",
+      "target": "node-b91ae738-3784-4baa-b6ee-d3700a76b6ec",
+      "targetHandle": "input",
+      "label": "Próximo",
+      "condition": "",
+      "type": "smooth",
+      "animated": false
+    },
+    {
+      "id": "edge-dcea5fdb-f14e-4d63-8d19-2c13bc6ec6a2",
+      "source": "node-b91ae738-3784-4baa-b6ee-d3700a76b6ec",
+      "sourceHandle": "out-997d89d2-b04b-4dd9-888b-318ad040d5ae",
+      "target": "node-d1aa038b-21ba-4a5b-b152-7eafdabd85fe",
+      "targetHandle": "input",
+      "label": "Validado",
+      "condition": "",
+      "type": "smooth",
+      "animated": false
+    },
+    {
+      "id": "edge-1b7682df-959a-46e2-a30d-90236fd64568",
+      "source": "node-d1aa038b-21ba-4a5b-b152-7eafdabd85fe",
+      "sourceHandle": "out-47858a7e-a6c8-4719-82ad-e7d0c4a50708",
+      "target": "node-e766b8b3-4d1a-4135-93f1-0987970c4987",
+      "targetHandle": "input",
+      "label": "Sim",
+      "condition": "alert.validated === true",
+      "type": "smooth",
+      "animated": false
+    },
+    {
+      "id": "edge-541f3077-d15a-4ab4-a2b5-342bddf3761a",
+      "source": "node-d1aa038b-21ba-4a5b-b152-7eafdabd85fe",
+      "sourceHandle": "out-fcc73f4e-0b0c-4865-8079-2e81b796e619",
+      "target": "node-9a9fffaf-357b-44ed-a7db-eb306bde7dc3",
+      "targetHandle": "input",
+      "label": "Não",
+      "condition": "alert.validated === false",
+      "type": "smooth",
+      "animated": false
+    },
+    {
+      "id": "edge-bf97aff2-68e5-499f-ad18-4a4560949774",
+      "source": "node-e766b8b3-4d1a-4135-93f1-0987970c4987",
+      "sourceHandle": "out-d9e2bd51-9070-4ff5-95ca-a68f4dc3ae40",
+      "target": "node-cc24b150-8293-4b08-b4c5-a7237df712a1",
+      "targetHandle": "input",
+      "label": "Contenção necessária",
+      "condition": "",
+      "type": "smooth",
+      "animated": false
+    },
+    {
+      "id": "edge-c6cc6b9e-46b2-4c80-befc-432aab173b0d",
+      "source": "node-cc24b150-8293-4b08-b4c5-a7237df712a1",
+      "sourceHandle": "out-fbab1ccb-b10e-41b4-bf2f-872bfbb4736c",
+      "target": "node-881d86b3-a96c-4bbc-8e97-4cf5c40c8f8c",
+      "targetHandle": "input",
+      "label": "Concluído",
+      "condition": "",
+      "type": "smooth",
+      "animated": false
+    }
+  ],
+  "matrixColumns": [
+    {
+      "id": "col-6ea459b2-69c1-43c3-851a-a3b34af6945c",
+      "key": "phase",
+      "label": "Fase",
+      "custom": false
+    },
+    {
+      "id": "col-fcd17554-483d-4c42-a940-1e4a7b8cabb8",
+      "key": "title",
+      "label": "Ação",
+      "custom": false
+    },
+    {
+      "id": "col-e03affb0-6383-4101-9981-bfb8198b8c61",
+      "key": "owner",
+      "label": "Responsável",
+      "custom": false
+    },
+    {
+      "id": "col-1db26a9b-fe64-4e98-843d-6ea91a6f3776",
+      "key": "tool",
+      "label": "Ferramenta",
+      "custom": false
+    },
+    {
+      "id": "col-f2191e2e-747f-4d3d-94dc-50d3ca3ef175",
+      "key": "input",
+      "label": "Entrada",
+      "custom": false
+    },
+    {
+      "id": "col-f2fe0b5e-2c30-4d70-aab7-e34495bf7cea",
+      "key": "output",
+      "label": "Resultado esperado",
+      "custom": false
+    },
+    {
+      "id": "col-f53ebc22-ef35-479e-bd09-bf3e163cd5ce",
+      "key": "approval",
+      "label": "Aprovação",
+      "custom": false
+    },
+    {
+      "id": "col-4242f124-e998-4412-b79b-9ceef77426cc",
+      "key": "rollback",
+      "label": "Rollback",
+      "custom": false
+    },
+    {
+      "id": "col-6e8ef4aa-b815-4351-b033-7a9e9d2a521d",
+      "key": "sla",
+      "label": "SLA",
+      "custom": false
+    }
+  ],
+  "matrixRows": [
+    {
+      "id": "row-d6d999d3-4573-4d20-b52c-d80b40bef6aa",
+      "phase": "Triagem",
+      "title": "Preservar alerta original",
+      "owner": "SOC N1",
+      "tool": "Wazuh / DFIR-IRIS",
+      "input": "JSON e full_log",
+      "output": "Evidência íntegra",
+      "approval": "Não",
+      "rollback": "N/A",
+      "sla": "10 min"
+    },
+    {
+      "id": "row-05277325-3e78-4714-ad65-49a33f92fb2d",
+      "phase": "Investigação",
+      "title": "Correlacionar origem e destino",
+      "owner": "SOC N2",
+      "tool": "Wazuh / Check Point",
+      "input": "IoCs e ativo",
+      "output": "Contexto validado",
+      "approval": "Não",
+      "rollback": "N/A",
+      "sla": "30 min"
+    },
+    {
+      "id": "row-50f7b4ab-63b0-4a03-a4fd-29eb45e46111",
+      "phase": "Contenção",
+      "title": "Bloquear indicador quando autorizado",
+      "owner": "Redes",
+      "tool": "Firewall",
+      "input": "Aprovação e IoC",
+      "output": "Bloqueio confirmado",
+      "approval": "Sim",
+      "rollback": "Remover regra criada",
+      "sla": "15 min"
+    }
+  ],
+  "timeline": [
+    {
+      "id": "time-39442d92-5038-405a-bef8-1d2eaf518e20",
+      "offset": "T+00",
+      "phase": "Detecção",
+      "action": "Alerta recebido e registrado",
+      "owner": "SOC N1",
+      "status": "Pendente",
+      "evidence": "",
+      "duration": 5
+    },
+    {
+      "id": "time-8db00407-5c41-4cce-ac49-5e430d13852d",
+      "offset": "T+05",
+      "phase": "Triagem",
+      "action": "Log bruto preservado e fonte validada",
+      "owner": "SOC N1",
+      "status": "Pendente",
+      "evidence": "",
+      "duration": 5
+    },
+    {
+      "id": "time-2c690dd6-5224-481a-add7-5b9eb05add72",
+      "offset": "T+20",
+      "phase": "Investigação",
+      "action": "Correlação e enriquecimento concluídos",
+      "owner": "SOC N2",
+      "status": "Pendente",
+      "evidence": "",
+      "duration": 5
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evidence-5eb9a4b2-7135-4a32-9e30-3e3ac640d48c",
+      "name": "JSON original",
+      "source": "Wazuh",
+      "format": "JSON",
+      "required": true,
+      "preservation": "Preservar original",
+      "retention": "Conforme política",
+      "hash": ""
+    },
+    {
+      "id": "evidence-52e1fc01-2348-458d-bcf9-cd22c7423d00",
+      "name": "Log bruto / full_log",
+      "source": "Fonte original",
+      "format": "Texto",
+      "required": true,
+      "preservation": "Preservar original",
+      "retention": "Conforme política",
+      "hash": ""
+    },
+    {
+      "id": "evidence-96169118-4eb3-4803-9e4b-459f3a2da451",
+      "name": "Linha do tempo",
+      "source": "DFIR-IRIS",
+      "format": "Timeline",
+      "required": true,
+      "preservation": "Preservar original",
+      "retention": "Conforme política",
+      "hash": ""
+    }
+  ],
+  "iocs": [
+    {
+      "id": "ioc-c998bb1c-6d58-4d91-9e31-5c82ec0389cb",
+      "type": "IP",
+      "value": "203.0.113.10",
+      "source": "Demonstração",
+      "confidence": "Média",
+      "tags": [
+        "demo"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "asset-ea81adcd-f572-4857-8d02-c4aec3fab51c",
+      "type": "Servidor",
+      "name": "srv-demo-01",
+      "ip": "192.0.2.20",
+      "criticality": "Alta",
+      "owner": "Equipe de Aplicações",
+      "environment": "Demonstração"
+    }
+  ],
+  "runbooks": [
+    {
+      "id": "runbook-a78a975a-ca40-42bd-be5a-71c89a7603a0",
+      "title": "Bloquear IP no firewall",
+      "objective": "Aplicar bloqueio temporário autorizado.",
+      "prerequisites": "Aprovação e validação de allowlist.",
+      "validation": "Confirmar regra e ausência de impacto.",
+      "rollback": "Remover exatamente a regra criada."
+    }
+  ],
+  "versions": [],
+  "audit": [],
+  "tabletop": {
+    "running": false,
+    "startedAt": null,
+    "currentNodeId": "node-1ea1744b-8ac8-46a4-9991-bbaea9099218",
+    "notes": [],
+    "elapsedSeconds": 0
+  }
+}

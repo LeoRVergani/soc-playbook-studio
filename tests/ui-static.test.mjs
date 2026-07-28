@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+
+test('shell principal usa rolagem vertical no workspace', () => {
+  assert.match(css, /html,body,#app\{width:100%;height:100%;margin:0\}/);
+  assert.match(css, /\.app-shell\{[^}]*height:100dvh[^}]*overflow:hidden/);
+  assert.match(css, /\.main\{[^}]*min-height:0[^}]*overflow:hidden/);
+  assert.match(css, /\.workspace\{[^}]*min-height:0[^}]*overflow-y:auto/);
+});
+
+test('tema claro define sidebar clara e item ativo legivel', () => {
+  assert.match(css, /html\[data-theme="light"\]\{[^}]*--sidebar-bg:#fff/);
+  assert.match(css, /\.sidebar\{[^}]*background:var\(--sidebar-bg\)/);
+  assert.match(css, /\.nav-item\.active\{[^}]*color:var\(--text\)/);
+});
+
+test('planilha usa rolagem horizontal propria sem capturar eixo vertical', () => {
+  assert.match(css, /\.spreadsheet \.table-scroll\{overflow-x:auto;overflow-y:visible/);
+  assert.match(css, /\.spreadsheet-table\{[^}]*table-layout:fixed/);
+  assert.match(app, /function matrixCellHtml/);
+  assert.match(app, /<input class="matrix-field"/);
+  assert.match(app, /<textarea class="matrix-field"/);
+});
+
+test('app nao registra listener global de wheel ou touchmove', () => {
+  assert.doesNotMatch(app, /addEventListener\(['"`](wheel|mousewheel|DOMMouseScroll|touchmove)['"`]/);
+});

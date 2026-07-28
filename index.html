@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="SOC Playbook Studio — criação visual, validação e exportação de playbooks de resposta a incidentes.">
+  <meta name="theme-color" content="#111827">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+  <title>SOC Playbook Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Ir para o conteúdo</a>
+  <div id="app" class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true"><span>SO</span></div>
+        <div class="brand-copy"><strong>SOC Playbook Studio</strong><small>Response Design Workspace</small></div>
+        <button class="icon-button sidebar-toggle" id="sidebarToggle" aria-label="Recolher menu">☰</button>
+      </div>
+      <div class="demo-banner">Ambiente de demonstração — dados fictícios</div>
+      <nav class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-view="dashboard"><span>⌂</span><b>Dashboard</b></button>
+        <button class="nav-item" data-view="editor"><span>✎</span><b>Editor guiado</b></button>
+        <button class="nav-item" data-view="workflow"><span>⌘</span><b>Fluxo visual</b></button>
+        <button class="nav-item" data-view="matrix"><span>▦</span><b>Planilha</b></button>
+        <button class="nav-item" data-view="timeline"><span>◷</span><b>Linha do tempo</b></button>
+        <button class="nav-item" data-view="evidence"><span>◇</span><b>Evidências</b></button>
+        <button class="nav-item" data-view="templates"><span>▣</span><b>Templates</b></button>
+        <button class="nav-item" data-view="quality"><span>✓</span><b>Validação</b></button>
+        <button class="nav-item" data-view="tabletop"><span>▶</span><b>Tabletop</b></button>
+        <button class="nav-item" data-view="versions"><span>↺</span><b>Versões</b></button>
+      </nav>
+      <div class="sidebar-footer">
+        <label>Experiência
+          <select id="experienceMode">
+            <option value="beginner">Modo iniciante</option>
+            <option value="advanced">Modo avançado</option>
+          </select>
+        </label>
+        <div class="footer-actions">
+          <button class="icon-button" id="themeToggle" title="Alternar tema" aria-label="Alternar tema">☾</button>
+          <button class="icon-button" id="installBtn" title="Instalar PWA" aria-label="Instalar aplicativo" hidden>⇩</button>
+          <button class="icon-button" id="helpBtn" title="Ajuda" aria-label="Abrir ajuda">?</button>
+        </div>
+        <small id="saveStatus">Salvo localmente</small>
+      </div>
+    </aside>
+
+    <main class="main" id="mainContent">
+      <header class="topbar">
+        <div class="topbar-title">
+          <p class="eyebrow">PLAYBOOK ATIVO</p>
+          <h1 id="activeTitle">Tratamento de IP potencialmente malicioso</h1>
+          <div class="meta-line"><span class="badge" id="activeStatus">Draft</span><span id="activeVersion">v1.0.0</span><span id="activeScore">Qualidade 0/100</span></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="button secondary" id="undoBtn" title="Desfazer (Ctrl+Z)">↶</button>
+          <button class="button secondary" id="redoBtn" title="Refazer (Ctrl+Y)">↷</button>
+          <button class="button secondary" id="newBtn">Novo</button>
+          <div class="menu-wrap">
+            <button class="button secondary" id="importMenuBtn">Importar ▾</button>
+            <div class="dropdown" id="importMenu" hidden>
+              <button data-import="json">Importar JSON</button>
+              <button data-import="markdown">Importar Markdown</button>
+            </div>
+          </div>
+          <div class="menu-wrap">
+            <button class="button secondary" id="exportMenuBtn">Exportar ▾</button>
+            <div class="dropdown" id="exportMenu" hidden>
+              <button data-export="markdown">Markdown + Mermaid</button>
+              <button data-export="json">JSON completo</button>
+              <button data-export="csv">Planilha CSV</button>
+              <button data-export="mermaid">Somente Mermaid</button>
+            </div>
+          </div>
+          <button class="button primary" id="saveBtn">Salvar agora</button>
+          <input id="fileInput" type="file" accept=".json,.md,.markdown,application/json,text/markdown" hidden>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <section class="view active" data-view-panel="dashboard">
+          <div class="hero panel gradient-panel">
+            <div>
+              <span class="badge success">Offline e auditável</span>
+              <h2>Projete respostas claras, conectadas e testáveis</h2>
+              <p>Crie fluxos com setas reais, campos dinâmicos, planilha operacional, timeline, evidências e exportação profissional em Markdown.</p>
+              <div class="hero-actions"><button class="button primary" data-go="workflow">Abrir fluxo visual</button><button class="button secondary" data-go="templates">Usar um template</button></div>
+            </div>
+            <div class="score-card"><div class="score-ring"><strong id="dashboardScore">0</strong><span>/100</span></div><p id="dashboardMaturity">Inicial</p></div>
+          </div>
+          <div class="stats-grid" id="statsGrid"></div>
+          <div class="grid two">
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">COBERTURA</p><h3>Estrutura do playbook</h3></div></div><div id="coverageList" class="progress-list"></div></article>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ATENÇÃO</p><h3>Principais pendências</h3></div><button class="link-button" data-go="quality">Ver todas</button></div><div id="dashboardIssues" class="issue-list"></div></article>
+          </div>
+          <article class="panel"><div class="panel-heading"><div><p class="eyebrow">CICLO</p><h3>Resposta a incidentes</h3></div></div><div class="phase-track"><div><span>1</span><b>Preparação</b></div><div><span>2</span><b>Detecção</b></div><div><span>3</span><b>Triagem</b></div><div><span>4</span><b>Investigação</b></div><div><span>5</span><b>Contenção</b></div><div><span>6</span><b>Recuperação</b></div><div><span>7</span><b>Melhoria</b></div></div></article>
+        </section>
+
+        <section class="view" data-view-panel="editor">
+          <div class="section-heading"><div><p class="eyebrow">EDITOR GUIADO</p><h2>Conteúdo e governança</h2><p>Use <b>+</b> para adicionar e <b>−</b> para remover. Itens repetíveis podem ser reordenados por arraste.</p></div><button class="button secondary" id="addCustomSectionBtn">+ Seção personalizada</button></div>
+          <article class="panel">
+            <div class="panel-heading"><div><span class="step">01</span><h3>Identificação</h3></div></div>
+            <div class="form-grid four">
+              <label>ID<input data-meta="id"></label><label>Versão<input data-meta="version"></label><label>Status<select data-meta="status"><option>Draft</option><option>Under Review</option><option>Approved</option><option>Published</option><option>Deprecated</option><option>Archived</option></select></label><label>Classificação<select data-meta="classification"><option>Uso interno</option><option>Confidencial</option><option>Público</option></select></label>
+              <label class="span-2">Título<input data-meta="title"></label><label>Proprietário<input data-meta="owner"></label><label>Aprovador<input data-meta="approver"></label>
+              <label>Equipe<input data-meta="team"></label><label>Ambiente<input data-meta="environment"></label><label>Próxima revisão<input type="date" data-meta="nextReview"></label><label>Idioma<input data-meta="language"></label>
+              <label class="span-4">Descrição<textarea rows="3" data-meta="description"></textarea></label>
+            </div>
+          </article>
+          <div id="dynamicSections" class="section-stack"></div>
+          <article class="panel">
+            <div class="panel-heading"><div><span class="step">08</span><h3>Papéis e responsabilidades</h3></div><button class="button small primary" id="addRoleBtn">+ Papel</button></div>
+            <div class="table-scroll"><table class="data-table"><thead><tr><th>Papel</th><th>Responsabilidade</th><th>Autoridade de contenção</th><th>Canal</th><th></th></tr></thead><tbody id="rolesBody"></tbody></table></div>
+          </article>
+          <article class="panel advanced-only">
+            <div class="panel-heading"><div><span class="step">09</span><h3>Matriz de severidade</h3></div><button class="button small primary" id="addSeverityBtn">+ Regra</button></div>
+            <div class="table-scroll"><table class="data-table"><thead><tr><th>Confiança</th><th>Impacto</th><th>Criticidade</th><th>Alcance</th><th>Prioridade</th><th></th></tr></thead><tbody id="severityBody"></tbody></table></div>
+          </article>
+        </section>
+
+        <section class="view" data-view-panel="workflow">
+          <div class="section-heading"><div><p class="eyebrow">WORKFLOW DESIGNER</p><h2>Fluxo visual com conexões reais</h2><p>Arraste blocos para o canvas. Para conectar, arraste o ponto de saída até o ponto de entrada de outro bloco.</p></div><div class="toolbar"><button class="button secondary" id="autoLayoutBtn">Organizar</button><button class="button secondary" id="fitViewBtn">Ajustar</button><button class="button secondary" id="zoomOutBtn">−</button><span id="zoomLabel">100%</span><button class="button secondary" id="zoomInBtn">+</button></div></div>
+          <div class="workflow-shell">
+            <aside class="panel palette"><div class="panel-heading"><h3>Blocos</h3></div><input id="paletteSearch" placeholder="Buscar bloco..."><div id="paletteList" class="palette-list"></div><div class="tip"><b>Dica:</b> clique ou arraste. Use o botão <b>+ próximo</b> no bloco para criar e conectar automaticamente.</div></aside>
+            <div class="canvas-wrap panel" id="canvasWrap">
+              <div class="canvas-toolbar"><span id="canvasHint">Nenhum item selecionado</span><div><button class="button small danger" id="deleteWorkflowSelectionBtn" title="Excluir seleção" aria-label="Excluir seleção" hidden>Excluir seleção</button><button class="icon-button" id="centerCanvasBtn" title="Centralizar">◎</button><button class="icon-button" id="fullscreenCanvasBtn" title="Tela cheia">⛶</button></div></div>
+              <div class="workflow-viewport" id="workflowViewport">
+                <div class="workflow-canvas" id="workflowCanvas" tabindex="0" aria-label="Editor visual de fluxo">
+                  <svg class="edge-layer" id="edgeLayer" aria-hidden="true"><defs><marker id="arrowHead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z"></path></marker></defs><g id="edgesGroup"></g><path id="previewEdge" class="edge preview" d="" hidden></path></svg>
+                  <div id="nodesLayer" class="nodes-layer"></div>
+                </div>
+              </div>
+              <div class="canvas-footer"><span>Conexões: <b id="edgeCount">0</b></span><span>Blocos: <b id="nodeCount">0</b></span><span>Setas são preservadas no JSON e no Mermaid.</span></div>
+            </div>
+            <aside class="panel inspector" id="inspector"><div class="panel-heading"><h3>Propriedades</h3></div><div id="inspectorContent" class="empty-state"><div class="empty-icon">⌁</div><p>Selecione um bloco ou uma seta.</p></div></aside>
+          </div>
+        </section>
+
+        <section class="view" data-view-panel="matrix">
+          <div class="section-heading"><div><p class="eyebrow">PLANILHA OPERACIONAL</p><h2>Etapas executáveis</h2><p>Adicione, remova e reordene linhas e colunas. A exportação CSV usa ponto e vírgula para pt-BR.</p></div><div class="toolbar"><button class="button secondary" id="addColumnBtn">+ Coluna</button><button class="button primary" id="addRowBtn">+ Linha</button></div></div>
+          <div class="panel spreadsheet"><div class="sheet-toolbar"><input id="matrixSearch" placeholder="Filtrar planilha"><button class="button small secondary" data-export="csv">Exportar CSV</button></div><div class="table-scroll"><table class="data-table spreadsheet-table"><thead id="matrixHead"></thead><tbody id="matrixBody"></tbody></table></div></div>
+        </section>
+
+        <section class="view" data-view-panel="timeline">
+          <div class="section-heading"><div><p class="eyebrow">TIMELINE</p><h2>Planejamento, execução e tabletop</h2><p>Arraste os cartões para reordenar. Ajuste tempo, duração, fase e responsável.</p></div><button class="button primary" id="addTimelineBtn">+ Evento</button></div>
+          <div class="panel timeline-controls"><label>Modo<select id="timelineMode"><option>Planejamento</option><option>Simulação tabletop</option><option>Incidente real</option></select></label><label>Tempo zero<input type="datetime-local" id="timelineZero"></label><button class="button secondary" id="sortTimelineBtn">Ordenar por tempo</button></div>
+          <div id="timelineList" class="timeline-list"></div>
+        </section>
+
+        <section class="view" data-view-panel="evidence">
+          <div class="section-heading"><div><p class="eyebrow">EVIDÊNCIAS E CONTEXTO</p><h2>Preservação, IoCs, ativos e runbooks</h2><p>Dados da fonte, enriquecimentos e conclusão humana devem permanecer separados.</p></div></div>
+          <div class="tabs" role="tablist"><button class="tab active" data-tab="evidence">Evidências</button><button class="tab" data-tab="iocs">IoCs</button><button class="tab" data-tab="assets">Ativos</button><button class="tab" data-tab="runbooks">Runbooks</button></div>
+          <div class="tab-panel active" data-tab-panel="evidence"><div class="section-actions"><button class="button primary" id="addEvidenceBtn">+ Evidência</button></div><div id="evidenceList" class="cards-grid"></div></div>
+          <div class="tab-panel" data-tab-panel="iocs"><div class="section-actions"><button class="button primary" id="addIocBtn">+ IoC</button></div><div id="iocList" class="cards-grid"></div></div>
+          <div class="tab-panel" data-tab-panel="assets"><div class="section-actions"><button class="button primary" id="addAssetBtn">+ Ativo</button></div><div id="assetList" class="cards-grid"></div></div>
+          <div class="tab-panel" data-tab-panel="runbooks"><div class="section-actions"><button class="button primary" id="addRunbookBtn">+ Runbook</button></div><div id="runbookList" class="cards-grid"></div></div>
+        </section>
+
+        <section class="view" data-view-panel="templates">
+          <div class="section-heading"><div><p class="eyebrow">BIBLIOTECA</p><h2>Templates completos</h2><p>Modelos educacionais e operacionais. Todos devem ser adaptados ao ambiente e autoridade reais.</p></div><input id="templateSearch" class="search-large" placeholder="Pesquisar template..."></div>
+          <div id="templateGrid" class="template-grid"></div>
+        </section>
+
+        <section class="view" data-view-panel="quality">
+          <div class="section-heading"><div><p class="eyebrow">QUALITY GATE</p><h2>Validação automática</h2><p>Erros bloqueiam homologação; avisos exigem decisão consciente e documentada.</p></div><button class="button primary" id="runValidationBtn">Executar validação</button></div>
+          <div class="quality-hero panel"><div class="score-ring large"><strong id="qualityScore">0</strong><span>/100</span></div><div><p class="eyebrow">MATURIDADE</p><h3 id="qualityMaturity">Inicial</h3><p id="qualitySummary"></p></div><div class="quality-counts" id="qualityCounts"></div></div>
+          <div id="qualityIssues" class="quality-grid"></div>
+        </section>
+
+        <section class="view" data-view-panel="tabletop">
+          <div class="section-heading"><div><p class="eyebrow">TABLETOP</p><h2>Simulação guiada do playbook</h2><p>Avance pelo fluxo, registre decisões e compare o procedimento esperado com o executado.</p></div><div class="toolbar"><button class="button primary" id="startTabletopBtn">Iniciar</button><button class="button secondary" id="resetTabletopBtn">Reiniciar</button></div></div>
+          <div class="grid two tabletop-layout"><article class="panel"><div class="panel-heading"><h3>Execução</h3><span class="timer" id="tabletopTimer">00:00:00</span></div><div id="tabletopCurrent" class="execution-card"></div><div id="tabletopPaths" class="path-buttons"></div></article><article class="panel"><div class="panel-heading"><h3>Registro do exercício</h3><button class="button small secondary" id="addTabletopNoteBtn">+ Nota</button></div><div id="tabletopNotes" class="notes-list"></div></article></div>
+        </section>
+
+        <section class="view" data-view-panel="versions">
+          <div class="section-heading"><div><p class="eyebrow">VERSIONAMENTO</p><h2>Revisões e changelog</h2><p>Crie snapshots imutáveis para comparação e aprovação.</p></div><button class="button primary" id="createVersionBtn">+ Criar versão</button></div>
+          <div class="grid two"><article class="panel"><div class="panel-heading"><h3>Histórico</h3></div><div id="versionsList" class="version-list"></div></article><article class="panel"><div class="panel-heading"><h3>Comparação</h3></div><div id="versionDiff" class="empty-state"><p>Selecione duas versões para comparar.</p></div></article></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="modal"><form method="dialog" class="modal-card" id="modalForm"><div class="modal-heading"><h3 id="modalTitle">Novo item</h3><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div><div id="modalBody"></div><div class="modal-actions"><button class="button secondary" value="cancel">Cancelar</button><button class="button primary" id="modalConfirm" value="default">Salvar</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
