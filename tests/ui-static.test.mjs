@@ -29,3 +29,17 @@ test('planilha usa rolagem horizontal propria sem capturar eixo vertical', () =>
 test('app nao registra listener global de wheel ou touchmove', () => {
   assert.doesNotMatch(app, /addEventListener\(['"`](wheel|mousewheel|DOMMouseScroll|touchmove)['"`]/);
 });
+
+test('preview de seta do workflow pode ser cancelado', () => {
+  assert.match(app, /function cancelConnection/);
+  assert.match(app, /Cancelar seta/);
+  assert.match(app, /event\.key===['"`]Escape['"`]&&connecting/);
+  assert.match(app, /path\.setAttribute\(['"`]d['"`],['"`]['"`]\)/);
+});
+
+test('confirmacoes e entradas usam modal do design system', () => {
+  assert.doesNotMatch(app, /window\.confirm|window\.prompt/);
+  assert.match(app, /function confirmDelete/);
+  assert.match(app, /function promptText/);
+  assert.match(app, /dialog\.showModal\(\)/);
+});

@@ -131,8 +131,61 @@ function toast(message) {
   el._timer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
-function confirmDelete(message) {
-  return window.confirm(message);
+function modalDone(dialog, result) {
+  dialog.close(result ? 'default' : 'cancel');
+}
+
+function confirmDelete(message, title = 'Confirmar ação') {
+  return new Promise(resolve => {
+    const dialog = $('#modal');
+    const confirm = $('#modalConfirm');
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = `<p>${escapeHtml(message)}</p>`;
+    confirm.textContent = 'Confirmar';
+    confirm.className = 'button danger';
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      dialog.onclose = null;
+      dialog.oncancel = null;
+      confirm.onclick = null;
+      confirm.className = 'button primary';
+      confirm.textContent = 'Salvar';
+      resolve(value);
+    };
+    confirm.onclick = event => { event.preventDefault(); modalDone(dialog, true); };
+    dialog.oncancel = event => { event.preventDefault(); modalDone(dialog, false); };
+    dialog.onclose = () => finish(dialog.returnValue === 'default');
+    dialog.showModal();
+  });
+}
+
+function promptText(message, defaultValue = '', title = 'Informar valor') {
+  return new Promise(resolve => {
+    const dialog = $('#modal');
+    const confirm = $('#modalConfirm');
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = `<label>${escapeHtml(message)}<input id="modalPromptInput" value="${escapeHtml(defaultValue)}"></label>`;
+    confirm.textContent = 'Confirmar';
+    confirm.className = 'button primary';
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      const input = $('#modalPromptInput');
+      dialog.onclose = null;
+      dialog.oncancel = null;
+      confirm.onclick = null;
+      confirm.textContent = 'Salvar';
+      resolve(value ? input?.value ?? '' : null);
+    };
+    confirm.onclick = event => { event.preventDefault(); modalDone(dialog, true); };
+    dialog.oncancel = event => { event.preventDefault(); modalDone(dialog, false); };
+    dialog.onclose = () => finish(dialog.returnValue === 'default');
+    dialog.showModal();
+    requestAnimationFrame(() => $('#modalPromptInput')?.focus());
+  });
 }
 
 function setView(view) {
@@ -237,10 +290,10 @@ function bindEditorDynamic() {
   $$('[data-add-item]').forEach(btn => btn.onclick = () => {
     checkpoint(); state.sections[btn.dataset.addItem].push({ id:uid('item'), text:'', required:false }); renderEditor(); scheduleSave();
   });
-  $$('[data-remove-item]').forEach(btn => btn.onclick = () => {
+  $$('[data-remove-item]').forEach(btn => btn.onclick = async () => {
     const list = state.sections[btn.dataset.removeItem];
     const item = list.find(i => i.id === btn.dataset.itemId);
-    if (item?.text?.trim() && !confirmDelete('Excluir este campo preenchido? O conteúdo será removido.')) return;
+    if (item?.text?.trim() && !await confirmDelete('Excluir este campo preenchido? O conteúdo será removido.')) return;
     checkpoint(); state.sections[btn.dataset.removeItem] = list.filter(i => i.id !== btn.dataset.itemId); renderEditor(); scheduleSave();
   });
   $$('[data-section-input]').forEach(input => input.oninput = () => {
@@ -253,10 +306,10 @@ function bindEditorDynamic() {
   });
   $$('[data-custom-section-title]').forEach(input => input.oninput = () => { const s=state.sections.custom.find(x=>x.id===input.dataset.customSectionTitle); if(s)s.title=input.value;scheduleSave(); });
   $$('[data-add-custom-item]').forEach(btn => btn.onclick = () => { checkpoint(); const s=state.sections.custom.find(x=>x.id===btn.dataset.addCustomItem);s.items.push({id:uid('field'),label:'Novo campo',value:'',type:'text'});renderEditor();scheduleSave(); });
-  $$('[data-remove-custom-section]').forEach(btn => btn.onclick = () => { if(!confirmDelete('Excluir esta seção personalizada e todos os campos?'))return;checkpoint();state.sections.custom=state.sections.custom.filter(s=>s.id!==btn.dataset.removeCustomSection);renderEditor();scheduleSave(); });
+  $$('[data-remove-custom-section]').forEach(btn => btn.onclick = async () => { if(!await confirmDelete('Excluir esta seção personalizada e todos os campos?'))return;checkpoint();state.sections.custom=state.sections.custom.filter(s=>s.id!==btn.dataset.removeCustomSection);renderEditor();scheduleSave(); });
   $$('[data-custom-label]').forEach(input => input.oninput = () => updateCustomField(input.dataset.customLabel,'label',input.value));
   $$('[data-custom-value]').forEach(input => input.oninput = () => updateCustomField(input.dataset.customValue,'value',input.value));
-  $$('[data-remove-custom-item]').forEach(btn => btn.onclick = () => { const [sid,fid]=btn.dataset.removeCustomItem.split(':');const s=state.sections.custom.find(x=>x.id===sid);const field=s?.items.find(x=>x.id===fid);if(field?.value && !confirmDelete('Excluir campo preenchido?'))return;checkpoint();s.items=s.items.filter(x=>x.id!==fid);renderEditor();scheduleSave(); });
+  $$('[data-remove-custom-item]').forEach(btn => btn.onclick = async () => { const [sid,fid]=btn.dataset.removeCustomItem.split(':');const s=state.sections.custom.find(x=>x.id===sid);const field=s?.items.find(x=>x.id===fid);if(field?.value && !await confirmDelete('Excluir campo preenchido?'))return;checkpoint();s.items=s.items.filter(x=>x.id!==fid);renderEditor();scheduleSave(); });
 }
 
 function updateCustomField(key, prop, value) { const [sid,fid]=key.split(':');const s=state.sections.custom.find(x=>x.id===sid);const f=s?.items.find(x=>x.id===fid);if(f)f[prop]=value;scheduleSave(); }
@@ -310,12 +363,24 @@ function renderWorkflow() {
 function updateWorkflowSelectionControls(){
   const btn=$('#deleteWorkflowSelectionBtn');
   if(!btn)return;
+  if(connecting){
+    btn.hidden=false;
+    btn.textContent='Cancelar seta';
+    btn.title='Cancelar seta em criação';
+    btn.setAttribute('aria-label','Cancelar seta em criação');
+    $('#canvasHint').textContent='Criando seta: solte em um ponto de entrada ou cancele.';
+    return;
+  }
   btn.hidden=!selected;
-  if(!selected)return;
+  if(!selected){
+    $('#canvasHint').textContent='Nenhum item selecionado';
+    return;
+  }
   const label=selected.kind==='edge'?'Excluir seta':'Excluir bloco';
   btn.textContent=label;
   btn.title=label;
   btn.setAttribute('aria-label',label);
+  $('#canvasHint').textContent=selected.kind==='edge'?'Seta selecionada':'Bloco selecionado';
 }
 
 function nodeHeight(node){return 116 + Math.max(1,node.outputs.length)*24;}
@@ -334,17 +399,20 @@ function createNodeElement(node) {
   $('.node-header',el).onpointerdown = event => startNodeDrag(event,node);
   $$('[data-source-node]',el).forEach(handle=>handle.onpointerdown=event=>startConnection(event,handle));
   $$('[data-target-node]',el).forEach(handle=>handle.onpointerup=event=>finishConnection(event,handle));
-  $('[data-delete-node]',el).onclick=()=>deleteNode(node.id);
+  const deleteBtn=$('[data-delete-node]',el);
+  deleteBtn.onpointerdown=event=>event.stopPropagation();
+  deleteBtn.onclick=event=>{event.stopPropagation();deleteNode(node.id);};
   const quick=$('[data-quick-add]',el); if(quick)quick.onclick=()=>quickAddNode(node);
   return el;
 }
 
 function canvasPoint(clientX,clientY){const rect=$('#workflowCanvas').getBoundingClientRect();return{x:(clientX-rect.left)/state.preferences.zoom,y:(clientY-rect.top)/state.preferences.zoom};}
 function startNodeDrag(event,node){if(event.button!==0)return;checkpoint();const p=canvasPoint(event.clientX,event.clientY);draggingNode={id:node.id,dx:p.x-node.x,dy:p.y-node.y};event.currentTarget.setPointerCapture?.(event.pointerId);}
-function startConnection(event,handle){event.stopPropagation();const node=state.nodes.find(n=>n.id===handle.dataset.sourceNode);const p={x:node.x+node.width,y:outputY(node,handle.dataset.sourceHandle)};connecting={source:node.id,sourceHandle:handle.dataset.sourceHandle,start:p,current:p};updatePreviewEdge();}
-function finishConnection(event,handle){if(!connecting)return;event.stopPropagation();if(connecting.source===handle.dataset.targetNode){toast('Um bloco não pode ser conectado a ele mesmo neste modo.');connecting=null;updatePreviewEdge();return;}checkpoint();state.edges.push({id:uid('edge'),source:connecting.source,sourceHandle:connecting.sourceHandle,target:handle.dataset.targetNode,targetHandle:handle.dataset.targetHandle,label:outputLabel(connecting.source,connecting.sourceHandle),condition:'',type:'smooth',animated:false});connecting=null;renderWorkflow();scheduleSave();toast('Conexão criada.');}
+function startConnection(event,handle){event.stopPropagation();selected=null;const node=state.nodes.find(n=>n.id===handle.dataset.sourceNode);const p={x:node.x+node.width,y:outputY(node,handle.dataset.sourceHandle)};connecting={source:node.id,sourceHandle:handle.dataset.sourceHandle,start:p,current:p};handle.setPointerCapture?.(event.pointerId);updatePreviewEdge();updateWorkflowSelectionControls();}
+function finishConnection(event,handle){if(!connecting)return;event.stopPropagation();if(connecting.source===handle.dataset.targetNode){toast('Um bloco não pode ser conectado a ele mesmo neste modo.');cancelConnection();return;}checkpoint();state.edges.push({id:uid('edge'),source:connecting.source,sourceHandle:connecting.sourceHandle,target:handle.dataset.targetNode,targetHandle:handle.dataset.targetHandle,label:outputLabel(connecting.source,connecting.sourceHandle),condition:'',type:'smooth',animated:false});connecting=null;renderWorkflow();scheduleSave();toast('Conexão criada.');}
 function outputLabel(nodeId,handleId){return state.nodes.find(n=>n.id===nodeId)?.outputs.find(o=>o.id===handleId)?.label || 'Próximo';}
-function updatePreviewEdge(){const path=$('#previewEdge');if(!connecting){path.hidden=true;return;}path.hidden=false;path.setAttribute('d',edgePath(connecting.start.x,connecting.start.y,connecting.current.x,connecting.current.y));}
+function cancelConnection(){if(!connecting)return;connecting=null;updatePreviewEdge();updateWorkflowSelectionControls();toast('Criação da seta cancelada.');}
+function updatePreviewEdge(){const path=$('#previewEdge');if(!connecting){path.hidden=true;path.setAttribute('d','');return;}path.hidden=false;path.setAttribute('d',edgePath(connecting.start.x,connecting.start.y,connecting.current.x,connecting.current.y));}
 
 function startGlobalPointerHandlers(){
   window.addEventListener('pointermove',event=>{
@@ -353,8 +421,10 @@ function startGlobalPointerHandlers(){
   });
   window.addEventListener('pointerup',event=>{
     if(draggingNode){draggingNode=null;scheduleSave();}
-    if(connecting && !event.target.closest?.('[data-target-node]')){connecting=null;updatePreviewEdge();}
+    if(connecting && !event.target.closest?.('[data-target-node]'))cancelConnection();
   });
+  window.addEventListener('pointercancel',()=>cancelConnection());
+  window.addEventListener('blur',()=>cancelConnection());
 }
 
 function edgePath(sx,sy,tx,ty){const bend=Math.max(70,Math.abs(tx-sx)*.45);return `M ${sx} ${sy} C ${sx+bend} ${sy}, ${tx-bend} ${ty}, ${tx} ${ty}`;}
@@ -365,7 +435,7 @@ function renderEdges(){
   }
 }
 
-function deleteNode(id){const connected=state.edges.filter(e=>e.source===id||e.target===id).length;if(!confirmDelete(`Excluir este bloco${connected?` e ${connected} conexão(ões)`:''}?`))return;checkpoint();state.nodes=state.nodes.filter(n=>n.id!==id);state.edges=state.edges.filter(e=>e.source!==id&&e.target!==id);selected=null;renderWorkflow();scheduleSave();}
+async function deleteNode(id){const connected=state.edges.filter(e=>e.source===id||e.target===id).length;if(!await confirmDelete(`Excluir este bloco${connected?` e ${connected} conexão(ões)`:''}?`))return;checkpoint();state.nodes=state.nodes.filter(n=>n.id!==id);state.edges=state.edges.filter(e=>e.source!==id&&e.target!==id);selected=null;renderWorkflow();scheduleSave();}
 function deleteEdge(id){checkpoint();state.edges=state.edges.filter(e=>e.id!==id);selected=null;renderWorkflow();scheduleSave();toast('Seta excluída.');}
 function quickAddNode(source){const node=addNode('action',source.x+source.width+150,source.y, 'Nova etapa');const out=source.outputs[0] || {id:uid('out'),label:'Próximo'};if(!source.outputs.length)source.outputs.push(out);state.edges.push({id:uid('edge'),source:source.id,sourceHandle:out.id,target:node.id,targetHandle:'input',label:out.label,condition:'',type:'smooth',animated:false});renderWorkflow();scheduleSave();}
 
@@ -375,7 +445,7 @@ function nodeInspectorHtml(node){return `<div class="inspector-form"><span class
 function bindNodeInspector(node){
   $$('[data-node-field]',$('#inspectorContent')).forEach(input=>input.oninput=()=>{const value=input.dataset.nodeField==='approvalRequired'?input.value==='true':input.value;node[input.dataset.nodeField]=value;if(input.dataset.nodeField==='title')renderWorkflow();else{scheduleSave();renderHeader();}});
   $$('[data-output-field]',$('#inspectorContent')).forEach(input=>input.oninput=()=>{const o=node.outputs.find(x=>x.id===input.closest('[data-output-id]').dataset.outputId);o[input.dataset.outputField]=input.value;if(input.dataset.outputField==='label')state.edges.filter(e=>e.source===node.id&&e.sourceHandle===o.id).forEach(e=>e.label=input.value);renderWorkflow();scheduleSave();});
-  $$('[data-remove-output]',$('#inspectorContent')).forEach(btn=>btn.onclick=()=>{const related=state.edges.filter(e=>e.source===node.id&&e.sourceHandle===btn.dataset.removeOutput);if(related.length&&!confirmDelete(`Esta saída possui ${related.length} conexão(ões). Remover saída e conexões?`))return;checkpoint();node.outputs=node.outputs.filter(o=>o.id!==btn.dataset.removeOutput);state.edges=state.edges.filter(e=>!(e.source===node.id&&e.sourceHandle===btn.dataset.removeOutput));renderWorkflow();scheduleSave();});
+  $$('[data-remove-output]',$('#inspectorContent')).forEach(btn=>btn.onclick=async()=>{const related=state.edges.filter(e=>e.source===node.id&&e.sourceHandle===btn.dataset.removeOutput);if(related.length&&!await confirmDelete(`Esta saída possui ${related.length} conexão(ões). Remover saída e conexões?`))return;checkpoint();node.outputs=node.outputs.filter(o=>o.id!==btn.dataset.removeOutput);state.edges=state.edges.filter(e=>!(e.source===node.id&&e.sourceHandle===btn.dataset.removeOutput));renderWorkflow();scheduleSave();});
   $('#addOutputBtn').onclick=()=>{checkpoint();node.outputs.push({id:uid('out'),label:'Nova saída',condition:''});renderWorkflow();scheduleSave();};
   $('#addNodeFieldBtn').onclick=()=>{checkpoint();node.customFields.push({id:uid('field'),label:'Novo campo',value:'',type:'text'});renderInspector();scheduleSave();};
   $$('[data-custom-field]',$('#inspectorContent')).forEach(input=>input.oninput=()=>{const f=node.customFields.find(x=>x.id===input.closest('[data-node-custom]').dataset.nodeCustom);f[input.dataset.customField]=input.value;scheduleSave();});
@@ -421,7 +491,7 @@ function autosizeMatrixField(field){
   field.style.height='auto';
   field.style.height=`${Math.max(38,field.scrollHeight+2)}px`;
 }
-function removeColumn(id){const col=state.matrixColumns.find(c=>c.id===id);const used=state.matrixRows.some(r=>String(r[col.key]||'').trim());if(used&&!confirmDelete(`A coluna “${col.label}” contém dados. Excluir mesmo assim?`))return;checkpoint();state.matrixColumns=state.matrixColumns.filter(c=>c.id!==id);state.matrixRows.forEach(r=>delete r[col.key]);renderMatrix();scheduleSave();}
+async function removeColumn(id){const col=state.matrixColumns.find(c=>c.id===id);const used=state.matrixRows.some(r=>String(r[col.key]||'').trim());if(used&&!await confirmDelete(`A coluna “${col.label}” contém dados. Excluir mesmo assim?`))return;checkpoint();state.matrixColumns=state.matrixColumns.filter(c=>c.id!==id);state.matrixRows.forEach(r=>delete r[col.key]);renderMatrix();scheduleSave();}
 
 function renderTimeline(){
   $('#timelineList').innerHTML=state.timeline.map((event,index)=>`<article class="panel timeline-card" draggable="true" data-time-id="${event.id}"><div><span class="drag-handle">⠿</span><input value="${escapeHtml(event.offset)}" data-time-field="offset" aria-label="Tempo"></div><div class="timeline-fields"><label>Fase<input value="${escapeHtml(event.phase)}" data-time-field="phase"></label><label>Responsável<input value="${escapeHtml(event.owner)}" data-time-field="owner"></label><label>Status<select data-time-field="status">${['Pendente','Em andamento','Concluído','Bloqueado'].map(s=>`<option ${s===event.status?'selected':''}>${s}</option>`).join('')}</select></label><label class="wide">Ação<textarea data-time-field="action">${escapeHtml(event.action)}</textarea></label><label class="wide">Evidência<textarea data-time-field="evidence">${escapeHtml(event.evidence||'')}</textarea></label><label>Duração (min)<input type="number" min="0" value="${event.duration||0}" data-time-field="duration"></label></div><button class="icon-button" data-remove-time="${event.id}">−</button></article>`).join('');
@@ -443,7 +513,7 @@ function bindCards(kind){
   $$(`[data-card-kind="${kind}"]`).forEach(card=>{const item=cardArray(kind).find(x=>x.id===card.dataset.cardId);$$('[data-card-field]',card).forEach(input=>input.oninput=()=>{let value=input.dataset.cardField==='required'?input.value==='true':input.value;if(input.dataset.cardField==='tags')value=input.value.split(',').map(x=>x.trim()).filter(Boolean);item[input.dataset.cardField]=value;scheduleSave();});$('[data-delete-card]',card).onclick=()=>{checkpoint();const arr=cardArray(kind);arr.splice(arr.findIndex(x=>x.id===item.id),1);renderEvidenceTabs();scheduleSave();};});
 }
 
-function renderTemplates(){const filter=($('#templateSearch')?.value||'').toLowerCase();$('#templateGrid').innerHTML=templates.filter(t=>`${t.title} ${t.objective} ${t.category}`.toLowerCase().includes(filter)).map(t=>`<article class="panel template-card"><div class="template-meta"><span class="badge">${escapeHtml(t.category)}</span><span class="badge">${escapeHtml(t.severity)}</span></div><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.objective)}</p><button class="button primary" data-apply-template="${t.id}">Usar template</button></article>`).join('');$$('[data-apply-template]').forEach(btn=>btn.onclick=()=>{if(!confirmDelete('Aplicar este template substituirá o playbook ativo. Continuar?'))return;checkpoint();state=applyTemplate(btn.dataset.applyTemplate);selected=null;renderAll();scheduleSave();setView('editor');toast('Template aplicado.');});}
+function renderTemplates(){const filter=($('#templateSearch')?.value||'').toLowerCase();$('#templateGrid').innerHTML=templates.filter(t=>`${t.title} ${t.objective} ${t.category}`.toLowerCase().includes(filter)).map(t=>`<article class="panel template-card"><div class="template-meta"><span class="badge">${escapeHtml(t.category)}</span><span class="badge">${escapeHtml(t.severity)}</span></div><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.objective)}</p><button class="button primary" data-apply-template="${t.id}">Usar template</button></article>`).join('');$$('[data-apply-template]').forEach(btn=>btn.onclick=async()=>{if(!await confirmDelete('Aplicar este template substituirá o playbook ativo. Continuar?'))return;checkpoint();state=applyTemplate(btn.dataset.applyTemplate);selected=null;renderAll();scheduleSave();setView('editor');toast('Template aplicado.');});}
 
 function renderQuality(){const result=validateState(state);$('#qualityScore').textContent=result.score;$('#qualityMaturity').textContent=result.maturity;$('#qualitySummary').textContent=result.issues.length?`${result.issues.length} ponto(s) precisam de atenção antes da homologação.`:'O playbook atende aos controles verificados.';const counts={error:0,warning:0,info:0};result.issues.forEach(i=>counts[i.level]++);$('#qualityCounts').innerHTML=Object.entries(counts).map(([k,v])=>`<div class="quality-count"><strong>${v}</strong><span>${k==='error'?'Erros':k==='warning'?'Avisos':'Informações'}</span></div>`).join('');$('#qualityIssues').innerHTML=result.issues.map(i=>`<article class="panel quality-item ${i.level}"><div class="quality-icon">${i.level==='error'?'!':i.level==='warning'?'△':'i'}</div><div><h4>${escapeHtml(i.code)}</h4><p>${escapeHtml(i.message)}</p></div></article>`).join('')||'<article class="panel quality-item"><div class="quality-icon">✓</div><div><h4>Sem pendências</h4><p>O playbook passou pelas validações atuais.</p></div></article>';renderHeader();}
 
@@ -459,12 +529,12 @@ function toggleTabletop(){state.tabletop.running=!state.tabletop.running;if(stat
 
 function renderVersions(){
   $('#versionsList').innerHTML=state.versions.map((v,index)=>`<div class="version-item"><div><b>${escapeHtml(v.version)}</b><p>${escapeHtml(v.reason||'Sem motivo informado')}</p><small>${new Date(v.createdAt).toLocaleString('pt-BR')}</small></div><div class="version-actions"><button class="button small secondary" data-compare-version="${v.id}">Comparar</button><button class="button small secondary" data-restore-version="${v.id}">Restaurar</button><button class="icon-button" data-delete-version="${v.id}">−</button></div></div>`).join('')||'<div class="empty-state">Nenhuma versão criada.</div>';
-  $$('[data-restore-version]').forEach(btn=>btn.onclick=()=>{const v=state.versions.find(x=>x.id===btn.dataset.restoreVersion);if(!confirmDelete(`Restaurar a versão ${v.version}?`))return;checkpoint();const versions=state.versions;state=normalizeState(deepClone(v.snapshot));state.versions=versions;renderAll();scheduleSave();});
+  $$('[data-restore-version]').forEach(btn=>btn.onclick=async()=>{const v=state.versions.find(x=>x.id===btn.dataset.restoreVersion);if(!await confirmDelete(`Restaurar a versão ${v.version}?`))return;checkpoint();const versions=state.versions;state=normalizeState(deepClone(v.snapshot));state.versions=versions;renderAll();scheduleSave();});
   $$('[data-delete-version]').forEach(btn=>btn.onclick=()=>{checkpoint();state.versions=state.versions.filter(v=>v.id!==btn.dataset.deleteVersion);renderVersions();scheduleSave();});
   $$('[data-compare-version]').forEach(btn=>btn.onclick=()=>{const v=state.versions.find(x=>x.id===btn.dataset.compareVersion);const changes=diffVersions(v.snapshot,{...state,versions:[]});$('#versionDiff').className='diff-list';$('#versionDiff').innerHTML=changes.map(c=>`<div class="diff-item"><div class="diff-path">${escapeHtml(c.path)}</div><del>${escapeHtml(JSON.stringify(c.before))}</del><br><ins>${escapeHtml(JSON.stringify(c.after))}</ins></div>`).join('')||'<div class="empty-state">Sem diferenças.</div>';});
 }
 
-function createVersion(){const reason=window.prompt('Motivo da versão:','Revisão do playbook')||'Revisão do playbook';checkpoint();const snapshot=deepClone({...state,versions:[],audit:[]});state.versions.unshift({id:uid('version'),version:state.meta.version,createdAt:new Date().toISOString(),reason,snapshot});state.audit.unshift({id:uid('audit'),action:'VERSION_CREATED',time:new Date().toISOString(),detail:reason});renderVersions();scheduleSave();toast('Versão criada.');}
+async function createVersion(){const reason=await promptText('Motivo da versão:','Revisão do playbook','Criar versão');if(reason===null)return;checkpoint();const snapshot=deepClone({...state,versions:[],audit:[]});state.versions.unshift({id:uid('version'),version:state.meta.version,createdAt:new Date().toISOString(),reason:reason||'Revisão do playbook',snapshot});state.audit.unshift({id:uid('audit'),action:'VERSION_CREATED',time:new Date().toISOString(),detail:reason||'Revisão do playbook'});renderVersions();scheduleSave();toast('Versão criada.');}
 
 function exportFile(type){const validation=validateState(state),base=slugify(`${state.meta.id}-${state.meta.title}`);if(type==='json')downloadText(`${base}.json`,JSON.stringify(state,null,2),'application/json');if(type==='markdown')downloadText(`${base}.md`,toMarkdown(state,validation),'text/markdown;charset=utf-8');if(type==='csv')downloadText(`${base}-matriz.csv`,toCsv(state),'text/csv;charset=utf-8');if(type==='mermaid')downloadText(`${base}.mmd`,toMermaid(state),'text/plain;charset=utf-8');toast(`Exportação ${type} gerada.`);}
 
@@ -475,7 +545,7 @@ async function handleFile(file){try{const text=await file.text();checkpoint();st
 function bindStaticEvents(){
   $$('.nav-item').forEach(btn=>btn.onclick=()=>setView(btn.dataset.view));$$('[data-go]').forEach(btn=>btn.onclick=()=>setView(btn.dataset.go));
   $('#saveBtn').onclick=()=>persistState(true);$('#undoBtn').onclick=undo;$('#redoBtn').onclick=redo;
-  $('#newBtn').onclick=()=>{if(!confirmDelete('Criar um novo playbook? O atual continuará salvo somente se você exportar ou versionar.'))return;checkpoint();state=createDefaultState();selected=null;renderAll();scheduleSave();setView('editor');};
+  $('#newBtn').onclick=async()=>{if(!await confirmDelete('Criar um novo playbook? O atual continuará salvo somente se você exportar ou versionar.'))return;checkpoint();state=createDefaultState();selected=null;renderAll();scheduleSave();setView('editor');};
   $('#experienceMode').onchange=event=>{state.preferences.mode=event.target.value;document.body.classList.toggle('advanced',event.target.value==='advanced');scheduleSave();};
   $('#themeToggle').onclick=()=>{state.preferences.theme=state.preferences.theme==='dark'?'light':'dark';renderAll();scheduleSave();};
   $('#sidebarToggle').onclick=()=>{
@@ -494,10 +564,10 @@ function bindStaticEvents(){
   $('#addSeverityBtn').onclick=()=>{checkpoint();state.severityMatrix.push({id:uid('sev'),confidence:'',impact:'',criticality:'',scope:'',result:''});renderSeverity();scheduleSave();};
   $('#paletteSearch').oninput=e=>renderPalette(e.target.value);$('#workflowViewport').ondragover=e=>e.preventDefault();$('#workflowViewport').ondrop=e=>{e.preventDefault();const type=e.dataTransfer.getData('application/x-node-type');if(type){const p=canvasPoint(e.clientX,e.clientY);addNode(type,p.x,p.y);}};
   $('#autoLayoutBtn').onclick=autoLayout;$('#fitViewBtn').onclick=fitView;$('#zoomInBtn').onclick=()=>changeZoom(.1);$('#zoomOutBtn').onclick=()=>changeZoom(-.1);$('#centerCanvasBtn').onclick=()=>$('#workflowViewport').scrollTo({left:0,top:0,behavior:'smooth'});$('#fullscreenCanvasBtn').onclick=()=>$('#canvasWrap').requestFullscreen?.();
-  $('#deleteWorkflowSelectionBtn').onclick=()=>{if(!selected)return;if(selected.kind==='node')deleteNode(selected.id);else deleteEdge(selected.id);};
+  $('#deleteWorkflowSelectionBtn').onclick=()=>{if(connecting)return cancelConnection();if(!selected)return;if(selected.kind==='node')deleteNode(selected.id);else deleteEdge(selected.id);};
   $('#workflowCanvas').onclick=event=>{if(event.target===event.currentTarget||event.target.id==='nodesLayer'){selected=null;renderWorkflow();}};
   $('#addRowBtn').onclick=()=>{checkpoint();const row={id:uid('row')};state.matrixColumns.forEach(c=>row[c.key]='');state.matrixRows.push(row);renderMatrix();scheduleSave();};
-  $('#addColumnBtn').onclick=()=>{const label=window.prompt('Nome da nova coluna:','Campo personalizado');if(!label)return;checkpoint();const key=`custom_${Date.now()}`;state.matrixColumns.push({id:uid('col'),key,label,custom:true});state.matrixRows.forEach(r=>r[key]='');renderMatrix();scheduleSave();};
+  $('#addColumnBtn').onclick=async()=>{const label=await promptText('Nome da nova coluna:','Campo personalizado','Nova coluna');if(!label)return;checkpoint();const key=`custom_${Date.now()}`;state.matrixColumns.push({id:uid('col'),key,label,custom:true});state.matrixRows.forEach(r=>r[key]='');renderMatrix();scheduleSave();};
   $('#matrixSearch').oninput=renderMatrix;
   $('#addTimelineBtn').onclick=()=>{checkpoint();state.timeline.push({id:uid('time'),offset:'T+00',phase:'Nova fase',action:'Nova ação',owner:'',status:'Pendente',evidence:'',duration:5});renderTimeline();scheduleSave();};
   $('#sortTimelineBtn').onclick=()=>{checkpoint();state.timeline.sort((a,b)=>parseOffset(a.offset)-parseOffset(b.offset));renderTimeline();scheduleSave();};
@@ -510,7 +580,7 @@ function bindStaticEvents(){
   $('#startTabletopBtn').onclick=toggleTabletop;$('#resetTabletopBtn').onclick=()=>{clearInterval(tabletopInterval);checkpoint();state.tabletop={running:false,startedAt:null,currentNodeId:state.nodes.find(n=>n.type==='start')?.id||null,notes:[],elapsedSeconds:0};renderTabletop();scheduleSave();};
   $('#addTabletopNoteBtn').onclick=()=>{state.tabletop.notes.push({id:uid('note'),time:new Date().toISOString(),text:'Nova observação'});renderTabletop();scheduleSave();};
   $('#createVersionBtn').onclick=createVersion;
-  window.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}if(['Delete','Backspace'].includes(event.key)&&selected&&!event.target.matches('input,textarea,select')){event.preventDefault();if(selected.kind==='node')deleteNode(selected.id);else deleteEdge(selected.id);}});
+  window.addEventListener('keydown',event=>{if(event.key==='Escape'&&connecting){event.preventDefault();cancelConnection();return;}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}if(['Delete','Backspace'].includes(event.key)&&selected&&!event.target.matches('input,textarea,select')){event.preventDefault();if(selected.kind==='node')deleteNode(selected.id);else deleteEdge(selected.id);}});
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;$('#installBtn').hidden=false;});$('#installBtn').onclick=async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;$('#installBtn').hidden=true;};
   document.addEventListener('click',event=>{if(!event.target.closest('.menu-wrap'))$$('.dropdown').forEach(d=>d.hidden=true);});
 }
